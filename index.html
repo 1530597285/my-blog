@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>我的博客</title>
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.9.6/dist/css/layui.css">
+    <link rel="stylesheet" href="static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        body { background: #F5F5F5; }
+        
+        .header {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            height: 44px;
+            box-shadow: 0 2px 8px rgba(95, 184, 120, 0.25);
+        }
+        
+        .content {
+            padding: 54px 12px 80px;
+        }
+        
+        .qr-banner {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            display: none;
+            text-align: center;
+            cursor: pointer;
+        }
+        .qr-banner.show-desktop { display: block; }
+        .qr-banner .icon { font-size: 28px; margin-bottom: 8px; }
+        .qr-banner .text { font-size: 14px; color: #666; }
+        .qr-banner .tip { font-size: 12px; color: #999; margin-top: 4px; }
+        
+        .qr-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .qr-modal.show { opacity: 1; pointer-events: auto; }
+        .qr-modal-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            max-width: 320px;
+        }
+        .qr-modal-box h3 { font-size: 18px; margin-bottom: 8px; }
+        .qr-modal-box p { font-size: 13px; color: #999; margin-bottom: 20px; }
+        .qr-modal-box #home-qrcode { display: flex; justify-content: center; margin-bottom: 16px; }
+        .qr-modal-box .close-btn {
+            width: 100%;
+            padding: 12px;
+            background: #F5F5F5;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            color: #666;
+            cursor: pointer;
+        }
+        
+        .article-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .article-card:active { background: #FAFAFA; }
+        
+        .article-card .title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1A1A1A;
+            margin-bottom: 8px;
+        }
+        
+        .article-card .summary {
+            font-size: 14px;
+            color: #888;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+        
+        .article-card .meta {
+            font-size: 12px;
+            color: #B2B2B2;
+            display: flex;
+            align-items: center;
+        }
+        
+        .article-card .tag {
+            background: rgba(95, 184, 120, 0.1);
+            color: #5FB878;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .tabbar {
+            background: rgba(255, 255, 255, 0.97);
+            height: 56px;
+            padding-bottom: env(safe-area-inset-bottom);
+            border-top: 0.5px solid #E5E5E5;
+        }
+        
+        .tabbar-item { color: #999; font-size: 10px; }
+        .tabbar-item.active { color: #5FB878; }
+        .tabbar-item .icon { font-size: 22px; margin-bottom: 2px; }
+        
+        .empty { text-align: center; padding: 80px 20px; color: #CCC; }
+        .empty .icon { font-size: 70px; margin-bottom: 16px; }
+        .loading { text-align: center; padding: 60px 20px; color: #CCC; }
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #E5E5E5;
+            border-top-color: #5FB878;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .refresh-tip { text-align: center; padding: 12px; font-size: 13px; color: #999; }
+        
+        .timeline-item {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 20px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 25px;
+            bottom: -25px;
+            width: 2px;
+            background: #E5E5E5;
+        }
+        .timeline-item:last-child::before { display: none; }
+        .timeline-dot {
+            position: absolute;
+            left: 0;
+            top: 18px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px rgba(95,184,120,0.3);
+        }
+        .timeline-date {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 6px;
+        }
+        
+        .pull-refresh-indicator {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 13px;
+        }
+        .pull-refresh-indicator .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #E5E5E5;
+            border-top-color: #5FB878;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+        .pull-refresh-indicator .arrow {
+            font-size: 20px;
+            margin-right: 8px;
+            transition: transform 0.2s;
+        }
+        .pull-refresh-indicator .arrow.up {
+            transform: rotate(180deg);
+        }
+        
+        /* 骨架屏样式 */
+        .skeleton-item {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 10px;
+        }
+        .skeleton-title {
+            height: 18px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            width: 70%;
+        }
+        .skeleton-meta {
+            height: 12px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 4px;
+            width: 40%;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span style="opacity:0">←</span>
+        <span id="headerTitle">我的博客</span>
+        <span style="width:40px"></span>
+    </div>
+    
+    <div class="content" id="articleList">
+        <div class="qr-banner" id="qrBanner" onclick="showQRModal()">
+            <div class="icon">📱</div>
+            <div class="text">手机扫码阅读</div>
+            <div class="tip">点击生成二维码</div>
+        </div>
+        <div class="refresh-tip">👆 下拉刷新</div>
+    </div>
+    
+    <div class="qr-modal" id="qrModal">
+        <div class="qr-modal-box">
+            <h3>📱 扫码访问</h3>
+            <p>用微信扫码或手机浏览器扫描</p>
+            <div id="home-qrcode"></div>
+            <button class="close-btn" onclick="closeQRModal()">关闭</button>
+        </div>
+    </div>
+    
+    <div class="tabbar">
+        <a href="index.html" class="tabbar-item active">
+            <span class="icon">🏠</span>
+            <span class="text">首页</span>
+        </a>
+        <a href="category.html" class="tabbar-item">
+            <span class="icon">📂</span>
+            <span class="text">分类</span>
+        </a>
+        <a href="about.html" class="tabbar-item">
+            <span class="icon">👤</span>
+            <span class="text">关于</span>
+        </a>
+    </div>
+
+    <script src="https://unpkg.com/layui@2.9.6/dist/layui.js"></script>
+    <script>
+    var layer = layui.layer;
+    var likedArticles = JSON.parse(localStorage.getItem('likedArticles') || '[]');
+    var blogName = '我的博客';
+    
+    function loadSettings() {
+        fetch('api/index.php?action=settings')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.settings && data.settings.blog_name) {
+                    blogName = data.settings.blog_name;
+                    document.getElementById('headerTitle').textContent = blogName;
+                    document.title = blogName;
+                }
+            });
+    }
+    
+    function checkDevice() {
+        var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (!isMobile) {
+            var banner = document.getElementById('qrBanner');
+            if (banner) banner.classList.add('show-desktop');
+        }
+    }
+    
+    var qrGenerated = false;
+    function showQRModal() {
+        var modal = document.getElementById('qrModal');
+        if (modal) modal.classList.add('show');
+        if (!qrGenerated) {
+            var url = location.href;
+            var el = document.getElementById('home-qrcode');
+            if (el) {
+                el.innerHTML = '';
+                new QRCode(el, { text: url, width: 180, height: 180 });
+                qrGenerated = true;
+            }
+        }
+    }
+    
+    function closeQRModal() {
+        var modal = document.getElementById('qrModal');
+        if (modal) modal.classList.remove('show');
+    }
+    
+    document.getElementById('qrModal').addEventListener('click', function(e) {
+        if (e.target === this) closeQRModal();
+    });
+
+    function getSkeletonHtml() {
+        var html = '';
+        for (var i = 0; i < 3; i++) {
+            html += '<div class="skeleton-item">';
+            html += '<div class="skeleton-title"></div>';
+            html += '<div class="skeleton-meta"></div>';
+            html += '</div>';
+        }
+        return html;
+    }
+    
+    function loadArticles(isRefresh) {
+        var el = document.getElementById('articleList');
+        var banner = document.getElementById('qrBanner');
+        var bannerHtml = banner && banner.classList.contains('show-desktop') ? banner.outerHTML : '';
+        
+        // 如果是刷新，保持内容，只显示刷新指示器
+        if (isRefresh) {
+            // 刷新指示器已经在显示中
+        } else {
+            el.innerHTML = bannerHtml + '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div>' + getSkeletonHtml();
+        }
+        
+        fetch('api/index.php?action=articles')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.articles && data.articles.length) {
+                    renderArticles(data.articles);
+                } else {
+                    el.innerHTML = bannerHtml + '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div><div class="empty"><div class="icon">📝</div><div>暂无文章</div></div>';
+                }
+                if (isRefresh) {
+                    layer.msg('刷新成功', { icon: 1, time: 1000 });
+                }
+            })
+            .catch(function() {
+                el.innerHTML = bannerHtml + '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div><div class="empty"><div class="icon">❌</div><div>加载失败</div></div>';
+            });
+    }
+    
+    function renderArticles(articles) {
+        var banner = document.getElementById('qrBanner');
+        var bannerHtml = banner && banner.classList.contains('show-desktop') ? banner.outerHTML : '';
+        var html = bannerHtml + '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div>';
+        articles.forEach(function(a) {
+            var isLiked = likedArticles.includes(a.id);
+            html += '<div class="timeline-item">';
+            html += '<div class="timeline-dot"></div>';
+            html += '<div class="timeline-date">' + formatDate(a.created_at) + '</div>';
+            html += '<div class="article-card" onclick="location.href=\'article.html?id=' + a.id + '&from=index\'" style="margin-bottom:0;">';
+            html += '<div class="title">' + a.title + '</div>';
+            html += '<div class="meta">';
+            if (a.category_name) html += '<span class="tag">' + a.category_name + '</span>';
+            html += '<span style="flex:1"></span>';
+            html += '<span>👁 ' + a.views + '</span>';
+            html += '<span>' + (isLiked ? '❤️' : '🤍') + ' ' + a.likes + '</span>';
+            html += '</div></div></div>';
+        });
+        document.getElementById('articleList').innerHTML = html;
+    }
+    
+    function formatDate(dateStr) {
+        var date = new Date(dateStr);
+        var month = date.getMonth() + 1;
+        var day = date.getDate();
+        return month + '月' + day + '日';
+    }
+    
+    var startY = 0;
+    var isPulling = false;
+    var isRefreshing = false;
+    var pullDistance = 0;
+    var maxPullDistance = 80;
+    var releaseDistance = 60;
+    
+    function updatePullRefreshIndicator(state, distance) {
+        var indicator = document.getElementById('pullRefreshIndicator');
+        if (!indicator) return;
+        
+        switch (state) {
+            case 'idle':
+                indicator.innerHTML = '';
+                break;
+            case 'pulling':
+                var arrowClass = distance >= releaseDistance ? 'arrow up' : 'arrow';
+                indicator.innerHTML = '<span class="' + arrowClass + '">↓</span><span>' + (distance >= releaseDistance ? '释放刷新' : '下拉刷新') + '</span>';
+                break;
+            case 'refreshing':
+                indicator.innerHTML = '<span class="spinner"></span><span>加载中...</span>';
+                break;
+        }
+    }
+    
+    document.addEventListener('touchstart', function(e) {
+        startY = e.touches[0].clientY;
+        if (window.scrollY <= 10 && !isRefreshing) {
+            isPulling = true;
+        }
+    });
+    
+    document.addEventListener('touchmove', function(e) {
+        if (isPulling && !isRefreshing) {
+            var curY = e.touches[0].clientY;
+            pullDistance = Math.min(maxPullDistance, curY - startY);
+            
+            if (pullDistance > 0) {
+                e.preventDefault(); // 防止滚动
+                updatePullRefreshIndicator('pulling', pullDistance);
+            }
+        }
+    });
+    
+    document.addEventListener('touchend', function(e) {
+        if (isPulling && !isRefreshing) {
+            if (pullDistance >= releaseDistance) {
+                // 触发刷新
+                isRefreshing = true;
+                updatePullRefreshIndicator('refreshing', 0);
+                loadArticles(true);
+                setTimeout(function() { 
+                    isRefreshing = false; 
+                    updatePullRefreshIndicator('idle', 0);
+                }, 1500);
+            } else {
+                // 未达到刷新距离，重置
+                updatePullRefreshIndicator('idle', 0);
+            }
+        }
+        isPulling = false;
+        pullDistance = 0;
+    });
+    
+    loadSettings();
+    checkDevice();
+    loadArticles();
+    </script>
+</body>
+</html>

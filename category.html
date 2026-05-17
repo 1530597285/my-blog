@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>分类 - 我的博客</title>
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.9.6/dist/css/layui.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { background: #F5F5F5; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+        
+        .page-header {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .page-header .title {
+            color: white;
+            font-size: 17px;
+            font-weight: 600;
+        }
+        
+        .category-list {
+            padding: 16px;
+        }
+        .category-item {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+        .category-item:active {
+            background: #F8F8F8;
+            transform: scale(0.98);
+        }
+        .category-info .name {
+            font-size: 16px;
+            color: #1A1A1A;
+            font-weight: 500;
+        }
+        .category-info .count {
+            font-size: 13px;
+            color: #999;
+            margin-top: 4px;
+        }
+        
+        .category-articles {
+            padding: 16px;
+            display: none;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 24px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #E5E5E5;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -18px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            background: #5FB878;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 0 3px #F5F5F5;
+        }
+        .timeline-date {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+        .article-card {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .article-title {
+            font-size: 15px;
+            color: #1A1A1A;
+            font-weight: 500;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+        .article-meta {
+            font-size: 12px;
+            color: #999;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .back-btn {
+            padding: 12px 0;
+            color: #5FB878;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        .back-btn:active { opacity: 0.7; }
+        
+        .empty {
+            text-align: center;
+            padding: 80px 20px;
+            color: #CCC;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .pull-refresh-indicator {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 13px;
+        }
+        .pull-refresh-indicator .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #E5E5E5;
+            border-top-color: #5FB878;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+        .pull-refresh-indicator .arrow {
+            font-size: 20px;
+            margin-right: 8px;
+            transition: transform 0.2s;
+        }
+        .pull-refresh-indicator .arrow.up {
+            transform: rotate(180deg);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 骨架屏样式 */
+        .skeleton-item {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+        }
+        .skeleton-title {
+            height: 16px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            width: 70%;
+        }
+        .skeleton-meta {
+            height: 10px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 4px;
+            width: 40%;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <span class="title" id="headerTitle">分类</span>
+    </div>
+    
+    <div class="category-list" id="categoryList">
+        <div class="loading">加载中...</div>
+    </div>
+    
+    <div class="category-articles" id="articlesView">
+        <div class="back-btn" id="backBtn">← 返回分类列表</div>
+        <div class="timeline" id="articlesList"></div>
+        <div class="empty" id="empty" style="display:none;">暂无文章</div>
+    </div>
+
+    <script src="https://unpkg.com/layui@2.9.6/dist/layui.js"></script>
+    <script>
+        var currentCategoryId = null;
+        var startY = 0;
+        var isPulling = false;
+        var isRefreshing = false;
+        var pullDistance = 0;
+        var maxPullDistance = 80;
+        var releaseDistance = 60;
+        
+        function getSkeletonHtml() {
+            var html = '';
+            for (var i = 0; i < 3; i++) {
+                html += '<div class="skeleton-item">';
+                html += '<div class="skeleton-title"></div>';
+                html += '<div class="skeleton-meta"></div>';
+                html += '</div>';
+            }
+            return html;
+        }
+        
+        function updatePullRefreshIndicator(state, distance) {
+            var indicator = document.getElementById('pullRefreshIndicator');
+            if (!indicator) return;
+            
+            switch (state) {
+                case 'idle':
+                    indicator.innerHTML = '';
+                    break;
+                case 'pulling':
+                    var arrowClass = distance >= releaseDistance ? 'arrow up' : 'arrow';
+                    indicator.innerHTML = '<span class="' + arrowClass + '">↓</span><span>' + (distance >= releaseDistance ? '释放刷新' : '下拉刷新') + '</span>';
+                    break;
+                case 'refreshing':
+                    indicator.innerHTML = '<span class="spinner"></span><span>加载中...</span>';
+                    break;
+            }
+        }
+        
+        function loadCategories() {
+            fetch('api/index.php?action=categories')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var list = data.categories || [];
+                    renderCategories(list);
+                });
+        }
+        
+        function renderCategories(list) {
+            var el = document.getElementById('categoryList');
+            if (list.length === 0) {
+                el.innerHTML = '<div class="empty">暂无分类</div>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                html += '<div class="category-item" data-id="' + c.id + '" data-name="' + c.name + '">' +
+                    '<div class="category-info">' +
+                        '<div class="name">' + c.name + '</div>' +
+                        '<div class="count">' + c.article_count + ' 篇文章</div>' +
+                    '</div>' +
+                    '<span style="color:#CCC;font-size:18px;">›</span>' +
+                '</div>';
+            }
+            el.innerHTML = html;
+            
+            el.querySelectorAll('.category-item').forEach(function(item) {
+                item.onclick = function() {
+                    var id = this.getAttribute('data-id');
+                    var name = this.getAttribute('data-name');
+                    showArticles(id, name);
+                };
+            });
+        }
+        
+        function showArticles(id, name) {
+            currentCategoryId = id;
+            document.getElementById('categoryList').style.display = 'none';
+            document.getElementById('articlesView').style.display = 'block';
+            document.getElementById('headerTitle').textContent = name;
+            loadArticles(id);
+        }
+        
+        function loadArticles(id, isRefresh) {
+            var el = document.getElementById('articlesList');
+            
+            // 如果是刷新，保持内容，只显示刷新指示器
+            if (isRefresh) {
+                // 刷新指示器已经在显示中
+            } else {
+                el.innerHTML = '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div>' + getSkeletonHtml();
+            }
+            
+            fetch('api/index.php?action=category_articles&id=' + id)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var list = data.articles || [];
+                    renderArticles(list);
+                    if (isRefresh) {
+                        layer.msg('刷新成功', { icon: 1, time: 1000 });
+                    }
+                })
+                .catch(function(err) {
+                    console.error('加载失败:', err);
+                    el.innerHTML = '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div><div class="empty">加载失败，请重试</div>';
+                });
+        }
+        
+        function renderArticles(list) {
+            var el = document.getElementById('articlesList');
+            var empty = document.getElementById('empty');
+            if (list.length === 0) {
+                el.innerHTML = '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div>';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            var html = '<div id="pullRefreshIndicator" class="pull-refresh-indicator"></div>';
+            for (var i = 0; i < list.length; i++) {
+                var a = list[i];
+                var date = formatDate(a.created_at);
+                html += '<div class="timeline-item">' +
+                    '<div class="timeline-date">' + date + '</div>' +
+                    '<div class="article-card" data-id="' + a.id + '">' +
+                        '<div class="article-title">' + a.title + '</div>' +
+                        '<div class="article-meta">' +
+                            '<span>👁 ' + a.views + '</span>' +
+                            '<span>❤️ ' + a.likes + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }
+            el.innerHTML = html;
+            
+            el.querySelectorAll('.article-card').forEach(function(card) {
+                card.onclick = function() {
+                    var id = this.getAttribute('data-id');
+                    location.href = 'article.html?id=' + id + '&from=category';
+                };
+            });
+        }
+        
+        function formatDate(dateStr) {
+            var date = new Date(dateStr);
+            var year = date.getFullYear();
+            var month = date.getMonth() + 1;
+            var day = date.getDate();
+            return year + '年' + month + '月' + day + '日';
+        }
+        
+        document.getElementById('backBtn').onclick = function() {
+            document.getElementById('articlesView').style.display = 'none';
+            document.getElementById('categoryList').style.display = 'block';
+            document.getElementById('headerTitle').textContent = '分类';
+        };
+        
+        // 下拉刷新事件监听
+        document.addEventListener('touchstart', function(e) {
+            startY = e.touches[0].clientY;
+            // 只有在文章列表视图，并且顶部时才可以下拉刷新
+            if (document.getElementById('articlesView').style.display !== 'none' && 
+                window.scrollY <= 10 && !isRefreshing) {
+                isPulling = true;
+            }
+        });
+        
+        document.addEventListener('touchmove', function(e) {
+            if (isPulling && !isRefreshing) {
+                var curY = e.touches[0].clientY;
+                pullDistance = Math.min(maxPullDistance, curY - startY);
+                
+                if (pullDistance > 0) {
+                    e.preventDefault();
+                    updatePullRefreshIndicator('pulling', pullDistance);
+                }
+            }
+        });
+        
+        document.addEventListener('touchend', function(e) {
+            if (isPulling && !isRefreshing) {
+                if (pullDistance >= releaseDistance && currentCategoryId) {
+                    isRefreshing = true;
+                    updatePullRefreshIndicator('refreshing', 0);
+                    loadArticles(currentCategoryId, true);
+                    setTimeout(function() { 
+                        isRefreshing = false; 
+                        updatePullRefreshIndicator('idle', 0);
+                    }, 1500);
+                } else {
+                    updatePullRefreshIndicator('idle', 0);
+                }
+            }
+            isPulling = false;
+            pullDistance = 0;
+        });
+        
+        document.addEventListener('DOMContentLoaded', loadCategories);
+    </script>
+</body>
+</html>

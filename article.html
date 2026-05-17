@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>文章详情 - 我的博客</title>
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.9.6/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { background: white; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+        
+        .page-header {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .page-header .back {
+            color: white;
+            font-size: 18px;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+        .page-header .title {
+            color: white;
+            font-size: 17px;
+            font-weight: 600;
+            flex: 1;
+            text-align: center;
+            padding-right: 36px;
+        }
+        
+        .content {
+            padding: 20px 16px 100px;
+        }
+        
+        .article-header {
+            padding: 20px 16px;
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+        .article-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1A1A1A;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+        .article-meta {
+            font-size: 12px;
+            color: #999;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .article-meta .tag {
+            background: rgba(95, 184, 120, 0.12);
+            color: #5FB878;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .article-body {
+            background: white;
+            padding: 20px 16px;
+            border-radius: 12px;
+            font-size: 15px;
+            line-height: 1.9;
+            color: #333;
+        }
+        .article-body h1, .article-body h2, .article-body h3 {
+            color: #1A1A1A;
+            margin: 24px 0 12px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        .article-body h1 { font-size: 20px; }
+        .article-body h2 { font-size: 18px; }
+        .article-body h3 { font-size: 16px; }
+        .article-body p { margin: 14px 0; }
+        .article-body img { 
+            max-width: 100%; 
+            border-radius: 8px; 
+            margin: 16px 0;
+            display: block;
+        }
+        .article-body pre { 
+            background: #F7F7F7; 
+            padding: 14px; 
+            border-radius: 8px; 
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+        .article-body code { 
+            font-family: Consolas, "Courier New", monospace; 
+            font-size: 14px;
+            background: #F5F5F5;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .article-body pre code {
+            background: none;
+            padding: 0;
+        }
+        .article-body blockquote {
+            border-left: 4px solid #5FB878;
+            padding: 12px 16px;
+            margin: 16px 0;
+            color: #666;
+            background: rgba(95, 184, 120, 0.05);
+            border-radius: 0 8px 8px 0;
+        }
+        .article-body ul, .article-body ol {
+            margin: 14px 0;
+            padding-left: 24px;
+        }
+        .article-body li { margin: 6px 0; }
+        .article-body a { color: #5FB878; text-decoration: none; }
+        .article-body hr {
+            border: none;
+            border-top: 1px solid #E5E5E5;
+            margin: 24px 0;
+        }
+        
+        .article-actions {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 16px;
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+            background: white;
+            border-top: 1px solid #F0F0F0;
+            z-index: 50;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .vote-btn {
+            flex: 1;
+            height: 44px;
+            background: #F8F8F8;
+            border: 1px solid #E5E5E5;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .vote-btn:active {
+            background: #E5E5E5;
+        }
+        .vote-btn.like.active {
+            background: #F8F8F8;
+            color: #5FB878;
+            border-color: #5FB878;
+        }
+        .vote-btn.dislike.active {
+            background: #F8F8F8;
+            color: #FF6B6B;
+            border-color: #FF6B6B;
+        }
+        .vote-btn .icon { font-size: 18px; }
+        .vote-btn .count { font-weight: 500; }
+        
+        .password-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.5) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        .password-box {
+            background: white;
+            border-radius: 16px;
+            padding: 28px 24px;
+            width: 100%;
+            max-width: 320px;
+            max-width: calc(100vw - 40px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .password-icon {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        .password-title {
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+            color: #1A1A1A;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .password-desc {
+            font-size: 13px;
+            color: #999;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .password-input-wrap {
+            margin-bottom: 12px;
+        }
+        .password-input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #E5E5E5;
+            border-radius: 10px;
+            font-size: 15px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+        }
+        .password-input:focus {
+            border-color: #5FB878;
+        }
+        .password-input.error {
+            border-color: #FF5722;
+            animation: shake 0.4s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .password-tips {
+            background: rgba(255, 87, 34, 0.1);
+            color: #FF5722;
+            font-size: 12px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .password-tips.show { display: block; }
+        .password-tips.success {
+            background: rgba(95, 184, 120, 0.1);
+            color: #5FB878;
+        }
+        .password-tips.loading {
+            background: rgba(95, 184, 120, 0.1);
+            color: #5FB878;
+        }
+        .password-tips.loading::before {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(95, 184, 120, 0.3);
+            border-top-color: #5FB878;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .password-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .password-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .password-btn:active { transform: scale(0.96); }
+        .password-btn.cancel { 
+            background: #F5F5F5; 
+            color: #666; 
+        }
+        .password-btn.confirm {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            color: white;
+        }
+        .password-btn:disabled {
+            opacity: 0.7;
+        }
+        
+        .loading {
+            text-align: center;
+            padding-top: 120px;
+            color: #999;
+        }
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 2px solid rgba(95, 184, 120, 0.3);
+            border-top-color: #5FB878;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <span class="back" id="backBtn">←</span>
+        <span class="title" id="headerTitle"></span>
+    </div>
+    
+    <div id="passwordModal" class="password-modal" style="display:none;">
+        <div class="password-box">
+            <div class="password-icon">🔒</div>
+            <div class="password-title" id="pwdTitle">私密文章</div>
+            <div class="password-desc">输入访问密码查看全文</div>
+            <div class="password-input-wrap">
+                <input type="password" class="password-input" id="pwdInput" placeholder="请输入访问密码" autocomplete="off">
+            </div>
+            <div class="password-tips" id="pwdTips"></div>
+            <div class="password-actions">
+                <button class="password-btn cancel" id="pwdCancelBtn">返回</button>
+                <button class="password-btn confirm" id="pwdSubmitBtn">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="articleContainer" class="content" style="display:none;">
+        <div class="article-header">
+            <div class="article-title" id="title"></div>
+            <div class="article-meta" id="meta"></div>
+        </div>
+        <div class="article-body" id="articleBody"></div>
+    </div>
+    
+    <div class="article-actions" id="articleActions" style="display:none;">
+        <button class="vote-btn like" id="likeBtn">
+            <span class="icon" id="likeIcon">👍</span>
+            <span class="count" id="likeCount">0</span>
+        </button>
+        <button class="vote-btn dislike" id="dislikeBtn">
+            <span class="icon" id="dislikeIcon">👎</span>
+            <span class="count" id="dislikeCount">0</span>
+        </button>
+    </div>
+    
+
+    <script src="https://unpkg.com/layui@2.9.6/dist/layui.js"></script>
+    <script>
+        var layer = layui.layer;
+        var articleId = 0;
+        var currentPwd = '';
+        var voteHistory = JSON.parse(localStorage.getItem('voteHistory') || '{}');
+        var fromPage = ''; // 记录来源页面
+        
+        function getQueryParam(name) {
+            var params = new URLSearchParams(location.search);
+            return params.get(name);
+        }
+        
+        function goBack() {
+            // 判断来源页面，优先使用 from 参数，其次使用 referrer，最后默认首页
+            var from = getQueryParam('from');
+            if (from === 'category') {
+                location.href = 'category.html';
+            } else if (from === 'index') {
+                location.href = 'index.html';
+            } else {
+                // 尝试使用 document.referrer
+                if (document.referrer && document.referrer.includes(location.hostname)) {
+                    location.href = document.referrer;
+                } else {
+                    location.href = 'index.html';
+                }
+            }
+        }
+        
+        function loadArticle(id, pwd) {
+            articleId = id;
+            currentPwd = pwd || '';
+            var url = 'api/index.php?action=article&id=' + id;
+            if (pwd) url += '&password=' + encodeURIComponent(pwd);
+            
+            var loading = null;
+            if (!pwd) {
+                loading = layer.load(2);
+            }
+            
+            fetch(url)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (loading !== null) layer.close(loading);
+                    
+                    if (pwd) {
+                        // 有输入密码的情况
+                        if (data.article) {
+                            // 密码正确
+                            var tips = document.getElementById('pwdTips');
+                            tips.className = 'password-tips show success';
+                            tips.textContent = '✅ 密码正确';
+                            setTimeout(function() {
+                                renderArticle(data.article);
+                            }, 800);
+                        } else if (data.error || data.need_password) {
+                            // 密码错误
+                            showPasswordError();
+                        }
+                    } else {
+                        // 没有输入密码的情况
+                        if (data.need_password) {
+                            showPasswordModal(data.title);
+                            return;
+                        }
+                        if (data.error) {
+                            layer.msg('加载失败');
+                            return;
+                        }
+                        if (data.article) {
+                            renderArticle(data.article);
+                        }
+                    }
+                })
+                .catch(function() {
+                    if (loading !== null) layer.close(loading);
+                    if (pwd) {
+                        var tips = document.getElementById('pwdTips');
+                        tips.className = 'password-tips show';
+                        tips.textContent = '❌ 网络错误，请重试';
+                    } else {
+                        layer.msg('网络错误');
+                    }
+                });
+        }
+        
+        function showPasswordModal(title) {
+            document.getElementById('pwdTitle').textContent = title;
+            document.getElementById('pwdInput').value = '';
+            document.getElementById('pwdTips').className = 'password-tips';
+            document.getElementById('pwdTips').textContent = '';
+            document.getElementById('pwdInput').classList.remove('error');
+            document.getElementById('pwdSubmitBtn').disabled = false;
+            document.getElementById('pwdSubmitBtn').textContent = '确认';
+            document.getElementById('passwordModal').style.display = 'flex';
+            document.querySelector('.page-header').style.display = 'none';
+            setTimeout(function() { document.getElementById('pwdInput').focus(); }, 300);
+        }
+        
+        function hidePasswordModal() {
+            document.getElementById('passwordModal').style.display = 'none';
+            document.querySelector('.page-header').style.display = 'flex';
+        }
+        
+        function showPasswordError() {
+            var tips = document.getElementById('pwdTips');
+            tips.className = 'password-tips show';
+            tips.textContent = '❌ 密码错误，请重试';
+            
+            var input = document.getElementById('pwdInput');
+            input.classList.add('error');
+            input.value = '';
+            input.focus();
+            document.getElementById('pwdSubmitBtn').disabled = false;
+            document.getElementById('pwdSubmitBtn').textContent = '确认';
+            
+            setTimeout(function() {
+                input.classList.remove('error');
+            }, 4000);
+        }
+        
+        function submitPassword() {
+            var pwd = document.getElementById('pwdInput').value;
+            if (!pwd) {
+                layer.msg('请输入密码');
+                return;
+            }
+            
+            var tips = document.getElementById('pwdTips');
+            tips.className = 'password-tips show loading';
+            tips.textContent = '验证中...';
+            
+            var btn = document.getElementById('pwdSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = '验证中...';
+            
+            document.getElementById('pwdInput').classList.remove('error');
+            loadArticle(articleId, pwd);
+        }
+        
+        function renderArticle(a) {
+            hidePasswordModal();
+            document.getElementById('articleContainer').style.display = 'block';
+            document.getElementById('articleActions').style.display = 'flex';
+            document.getElementById('headerTitle').textContent = a.category_name || '';
+            document.getElementById('title').textContent = a.title;
+            
+            var meta = '';
+            meta += '<span>' + formatDate(a.created_at) + '</span>';
+            meta += '<span>👁 ' + a.views + '</span>';
+            document.getElementById('meta').innerHTML = meta;
+            
+            var html = marked.parse(a.content || '');
+            html = html.replace(/<img/g, '<img loading="lazy"');
+            document.getElementById('articleBody').innerHTML = html;
+            
+            document.getElementById('likeCount').textContent = a.likes || 0;
+            document.getElementById('dislikeCount').textContent = a.dislikes || 0;
+            updateVoteButtons();
+        }
+        
+        function formatDate(dateStr) {
+            var date = new Date(dateStr);
+            var year = date.getFullYear();
+            var month = date.getMonth() + 1;
+            var day = date.getDate();
+            return year + '年' + month + '月' + day + '日';
+        }
+        
+        function updateVoteButtons() {
+            var vote = voteHistory[articleId];
+            var likeBtn = document.getElementById('likeBtn');
+            var dislikeBtn = document.getElementById('dislikeBtn');
+            var likeIcon = document.getElementById('likeIcon');
+            var dislikeIcon = document.getElementById('dislikeIcon');
+            
+            likeBtn.classList.remove('active');
+            dislikeBtn.classList.remove('active');
+            likeIcon.textContent = '👍';
+            dislikeIcon.textContent = '👎';
+            
+            if (vote === 'like') {
+                likeBtn.classList.add('active');
+                likeIcon.textContent = '👍';
+            } else if (vote === 'dislike') {
+                dislikeBtn.classList.add('active');
+                dislikeIcon.textContent = '👎';
+            }
+        }
+        
+        function doVote(type) {
+            var vote = voteHistory[articleId];
+            if (vote) {
+                layer.msg('您已经投过票了', { time: 1500 });
+                return;
+            }
+            
+            var likeBtn = document.getElementById('likeBtn');
+            var dislikeBtn = document.getElementById('dislikeBtn');
+            likeBtn.disabled = true;
+            dislikeBtn.disabled = true;
+            
+            var action = type === 'like' ? 'like' : 'dislike';
+            
+            fetch('api/index.php?action=' + action + '&id=' + articleId)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    likeBtn.disabled = false;
+                    dislikeBtn.disabled = false;
+                    
+                    if (data.success) {
+                        voteHistory[articleId] = type;
+                        localStorage.setItem('voteHistory', JSON.stringify(voteHistory));
+                        document.getElementById('likeCount').textContent = data.likes || 0;
+                        document.getElementById('dislikeCount').textContent = data.dislikes || 0;
+                        updateVoteButtons();
+                        
+                        var msg = type === 'like' ? '已支持 👍' : '已反馈 👎';
+                        layer.msg(msg, { icon: 1, time: 1200 });
+                    } else {
+                        layer.msg(data.error || '操作失败', { time: 1500 });
+                    }
+                })
+                .catch(function() {
+                    likeBtn.disabled = false;
+                    dislikeBtn.disabled = false;
+                    layer.msg('网络错误', { time: 1500 });
+                });
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('pwdInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') submitPassword();
+            });
+            
+            document.getElementById('pwdSubmitBtn').addEventListener('click', submitPassword);
+            document.getElementById('pwdCancelBtn').addEventListener('click', goBack);
+            document.getElementById('backBtn').addEventListener('click', goBack);
+            document.getElementById('likeBtn').addEventListener('click', function() { doVote('like'); });
+            document.getElementById('dislikeBtn').addEventListener('click', function() { doVote('dislike'); });
+            
+            var id = getQueryParam('id');
+            if (id) {
+                loadArticle(id);
+            } else {
+                goBack();
+            }
+        });
+    </script>
+</body>
+</html>

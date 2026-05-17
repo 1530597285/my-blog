@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>管理后台</title>
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.9.6/dist/css/layui.css">
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body { background: #F5F5F5; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; margin: 0; }
+        
+        .admin-header {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .admin-header .title { font-size: 18px; font-weight: 600; color: white; }
+        .admin-header .back-btn, .admin-header .logout-btn { color: white; font-size: 14px; text-decoration: none; }
+        
+        .weui-navbar {
+            background: white;
+            display: flex;
+            border-bottom: 1px solid #E5E5E5;
+        }
+        .weui-navbar a {
+            flex: 1;
+            text-align: center;
+            padding: 14px 0;
+            font-size: 15px;
+            color: #666;
+            position: relative;
+            text-decoration: none;
+        }
+        .weui-navbar a.active { color: #5FB878; font-weight: 600; }
+        .weui-navbar a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 3px;
+            background: #5FB878;
+            border-radius: 2px;
+        }
+        
+        .admin-content { padding: 16px; padding-bottom: 100px; }
+        
+        .weui-cells { background: white; border-radius: 12px; overflow: hidden; }
+        .weui-cell {
+            padding: 14px 16px;
+            border-bottom: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .weui-cell:last-child { border-bottom: none; }
+        .weui-cell:active { background: #FAFAFA; }
+        .weui-cell .info { flex: 1; min-width: 0; }
+        .weui-cell .title {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .weui-cell .desc { font-size: 12px; color: #999; }
+        
+        .action-btns { display: flex; gap: 8px; }
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+        }
+        .action-btn.edit { background: rgba(95, 184, 120, 0.15); color: #5FB878; }
+        .action-btn.delete { background: rgba(255, 87, 34, 0.12); color: #FF5722; }
+        
+        .fab-btn {
+            position: fixed;
+            right: 20px;
+            bottom: 30px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 4px 16px rgba(95, 184, 120, 0.4);
+            z-index: 99;
+            cursor: pointer;
+            border: none;
+        }
+        .fab-btn:active { transform: scale(0.95); }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            display: flex;
+            align-items: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-sheet {
+            background: white;
+            width: 100%;
+            max-height: 95vh;
+            overflow-y: auto;
+            border-radius: 20px 20px 0 0;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.show .modal-sheet { transform: translateY(0); }
+        .modal-header {
+            padding: 18px 20px;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            border-bottom: 1px solid #F0F0F0;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+        .modal-body { padding: 16px 20px; }
+        .modal-footer {
+            padding: 12px 20px;
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+            display: flex;
+            gap: 12px;
+            position: sticky;
+            bottom: 0;
+            background: white;
+            border-top: 1px solid #F0F0F0;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .modal-btn.cancel { background: #F5F5F5; color: #666; }
+        .modal-btn.primary { background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%); color: white; }
+        
+        .form-item { margin-bottom: 14px; }
+        .form-label { font-size: 14px; color: #666; margin-bottom: 6px; display: block; }
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #E5E5E5;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            background: white;
+        }
+        .form-input:focus { border-color: #5FB878; }
+        textarea.form-input { min-height: 200px; resize: vertical; line-height: 1.6; font-family: inherit; }
+        
+        .upload-section {
+            background: #FAFAFA;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .upload-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px;
+            background: white;
+            border: 2px dashed #E5E5E5;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+        }
+        .upload-btn:active { border-color: #5FB878; }
+        
+        .preview-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .preview-item {
+            position: relative;
+            width: 70px;
+            height: 70px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .preview-item .del {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 18px;
+            height: 18px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .preview-item .ins {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(95, 184, 120, 0.9);
+            color: white;
+            font-size: 10px;
+            text-align: center;
+            padding: 2px;
+            cursor: pointer;
+        }
+        
+        .cat-item {
+            padding: 12px 16px;
+            background: white;
+            border-bottom: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .cat-item:last-child { border-bottom: none; }
+        .cat-item:active { background: #FAFAFA; }
+        .cat-item .cat-name { font-size: 15px; color: #333; }
+        .cat-item .cat-slug { font-size: 12px; color: #999; }
+        
+        .empty-state { text-align: center; padding: 80px 20px; color: #CCC; }
+        .empty-state .icon { font-size: 70px; margin-bottom: 16px; }
+        .confirm-text { text-align: center; padding: 20px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <a href="../index.html" class="back-btn">←</a>
+        <span class="title">管理后台</span>
+        <a href="javascript:;" class="logout-btn" id="logoutBtn">退出</a>
+    </div>
+    
+    <div class="weui-navbar">
+        <a href="javascript:;" class="active" id="tab-articles">📝 文章</a>
+        <a href="javascript:;" id="tab-categories">📂 分类</a>
+        <a href="javascript:;" id="tab-settings">⚙️ 设置</a>
+    </div>
+    
+    <div class="admin-content">
+        <div id="articlesPanel">
+            <div class="weui-cells" id="articleList"></div>
+            <div class="empty-state" id="articleEmpty" style="display:none">
+                <div class="icon">📝</div><div>暂无文章</div>
+            </div>
+        </div>
+        <div id="categoriesPanel" style="display:none">
+            <div class="weui-cells" id="categoryList"></div>
+            <div class="empty-state" id="categoryEmpty" style="display:none">
+                <div class="icon">📂</div><div>暂无分类</div>
+            </div>
+        </div>
+        <div id="settingsPanel" style="display:none">
+            <div class="weui-cells" style="padding: 16px;">
+                <div class="form-item">
+                    <label class="form-label">博客名称</label>
+                    <input type="text" class="form-input" id="blogName" placeholder="输入博客名称">
+                </div>
+                <button class="modal-btn primary" id="saveSettingsBtn" style="margin-top: 16px;">保存设置</button>
+            </div>
+        </div>
+    </div>
+    
+    <button class="fab-btn" id="fabBtn">+</button>
+    
+    <div class="modal-overlay" id="articleModal">
+        <div class="modal-sheet">
+            <div class="modal-header" id="articleModalTitle">新增文章</div>
+            <div class="modal-body">
+                <input type="hidden" id="editArticleId">
+                <div class="form-item">
+                    <label class="form-label">标题</label>
+                    <input type="text" class="form-input" id="articleTitle" placeholder="输入文章标题">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">分类</label>
+                    <select class="form-input" id="articleCategory">
+                        <option value="">选择分类</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">访问密码（留空则公开）</label>
+                    <input type="text" class="form-input" id="articlePassword" placeholder="设置后访客需输入密码访问">
+                </div>
+                
+                <div class="upload-section">
+                    <label class="form-label">📷 图片上传</label>
+                    <div class="upload-btn" id="uploadBtn">
+                        <span>📷</span>
+                        <span>点击上传图片</span>
+                    </div>
+                    <div class="preview-list" id="previewList"></div>
+                </div>
+                
+                <div class="form-item">
+                    <label class="form-label">正文（支持 Markdown）</label>
+                    <textarea class="form-input" id="articleContent" placeholder="在此输入正文..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" id="cancelArticleBtn">取消</button>
+                <button class="modal-btn primary" id="saveArticleBtn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal-sheet">
+            <div class="modal-header" id="categoryModalTitle">新增分类</div>
+            <div class="modal-body">
+                <input type="hidden" id="editCategoryId">
+                <div class="form-item">
+                    <label class="form-label">分类名称</label>
+                    <input type="text" class="form-input" id="catName" placeholder="例如：技术随笔">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">别名（英文/拼音）</label>
+                    <input type="text" class="form-input" id="catSlug" placeholder="例如：tech">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" id="cancelCategoryBtn">取消</button>
+                <button class="modal-btn primary" id="saveCategoryBtn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-sheet">
+            <div class="confirm-text" id="confirmText">确定要删除吗？</div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" id="cancelConfirmBtn">取消</button>
+                <button class="modal-btn primary" id="confirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+    
+    <input type="file" id="imageInput" accept="image/*" multiple style="display:none">
+    
+    <script src="https://unpkg.com/layui@2.9.6/dist/layui.js"></script>
+    <script>
+        var layer;
+        var categories = [];
+        var currentTab = 'articles';
+        var confirmCallback = null;
+        var uploadedImages = [];
+        
+        layui.use('layer', function() {
+            layer = layui.layer;
+            bindEvents();
+            loadArticles();
+            loadCategories();
+            loadSettings();
+        });
+        
+        function bindEvents() {
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                fetch('../api/index.php?action=admin_logout', { method: 'POST' })
+                    .then(function() { location.href = 'login.html'; });
+            });
+            
+            document.getElementById('fabBtn').addEventListener('click', function() {
+                if (currentTab === 'articles') {
+                    openArticleModal();
+                } else if (currentTab === 'categories') {
+                    openCategoryModal();
+                }
+            });
+            
+            var uploadBtn = document.getElementById('uploadBtn');
+            uploadBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById('imageInput').click();
+            });
+            
+            document.getElementById('imageInput').addEventListener('change', function() {
+                var files = this.files;
+                if (!files || files.length === 0) return;
+                for (var i = 0; i < files.length; i++) {
+                    var file = files[i];
+                    if (file.size > 5 * 1024 * 1024) {
+                        layer.msg(file.name + ' 超过5MB');
+                        continue;
+                    }
+                    uploadImage(file);
+                }
+                this.value = '';
+            });
+            
+            document.getElementById('tab-articles').addEventListener('click', function() {
+                switchTab('articles');
+            });
+            
+            document.getElementById('tab-categories').addEventListener('click', function() {
+                switchTab('categories');
+            });
+            
+            document.getElementById('tab-settings').addEventListener('click', function() {
+                switchTab('settings');
+            });
+            
+            document.getElementById('cancelArticleBtn').addEventListener('click', function() {
+                document.getElementById('articleModal').classList.remove('show');
+            });
+            
+            document.getElementById('cancelCategoryBtn').addEventListener('click', function() {
+                document.getElementById('categoryModal').classList.remove('show');
+            });
+            
+            document.getElementById('cancelConfirmBtn').addEventListener('click', function() {
+                document.getElementById('confirmModal').classList.remove('show');
+            });
+            
+            document.getElementById('saveArticleBtn').addEventListener('click', saveArticle);
+            document.getElementById('saveCategoryBtn').addEventListener('click', saveCategory);
+            document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+            document.getElementById('confirmBtn').addEventListener('click', function() {
+                document.getElementById('confirmModal').classList.remove('show');
+                if (confirmCallback) confirmCallback();
+            });
+            
+            document.getElementById('articleModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.remove('show');
+            });
+            document.getElementById('categoryModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.remove('show');
+            });
+            document.getElementById('confirmModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.remove('show');
+            });
+        }
+        
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-articles').classList.toggle('active', tab === 'articles');
+            document.getElementById('tab-categories').classList.toggle('active', tab === 'categories');
+            document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');
+            document.getElementById('articlesPanel').style.display = tab === 'articles' ? 'block' : 'none';
+            document.getElementById('categoriesPanel').style.display = tab === 'categories' ? 'block' : 'none';
+            document.getElementById('settingsPanel').style.display = tab === 'settings' ? 'block' : 'none';
+            document.getElementById('fabBtn').style.display = (tab === 'articles' || tab === 'categories') ? 'flex' : 'none';
+            if (tab === 'categories') loadCategories();
+            if (tab === 'settings') loadSettings();
+        }
+        
+        function loadSettings() {
+            fetch('../api/index.php?action=admin_settings')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var settings = data.settings || {};
+                    document.getElementById('blogName').value = settings.blog_name || '';
+                });
+        }
+        
+        function saveSettings() {
+            var blogName = document.getElementById('blogName').value.trim();
+            if (!blogName) {
+                layer.msg('请输入博客名称');
+                return;
+            }
+            
+            var formData = new FormData();
+            formData.append('key', 'blog_name');
+            formData.append('value', blogName);
+            
+            var loading = layer.load(2);
+            fetch('../api/index.php?action=admin_settings', { method: 'POST', body: formData })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    layer.close(loading);
+                    if (d.success) {
+                        layer.msg('保存成功', { icon: 1 });
+                    } else {
+                        layer.msg(d.error || '保存失败', { icon: 2 });
+                    }
+                })
+                .catch(function() {
+                    layer.close(loading);
+                    layer.msg('保存失败');
+                });
+        }
+        
+        function openArticleModal(article) {
+            document.getElementById('editArticleId').value = article ? article.id : '';
+            document.getElementById('articleModalTitle').textContent = article ? '编辑文章' : '新增文章';
+            document.getElementById('articleTitle').value = article ? article.title : '';
+            document.getElementById('articleCategory').value = article ? article.category_id : '';
+            document.getElementById('articlePassword').value = article ? article.password : '';
+            document.getElementById('articleContent').value = article ? article.content : '';
+            uploadedImages = [];
+            renderPreview();
+            document.getElementById('articleModal').classList.add('show');
+        }
+        
+        function openCategoryModal(category) {
+            document.getElementById('editCategoryId').value = category ? category.id : '';
+            document.getElementById('categoryModalTitle').textContent = category ? '编辑分类' : '新增分类';
+            document.getElementById('catName').value = category ? category.name : '';
+            document.getElementById('catSlug').value = category ? category.slug : '';
+            document.getElementById('categoryModal').classList.add('show');
+        }
+        
+        function uploadImage(file) {
+            var formData = new FormData();
+            formData.append('image', file);
+            var loading = layer.load(2);
+            
+            fetch('../api/upload.php', { method: 'POST', body: formData })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    layer.close(loading);
+                    if (d.success) {
+                        uploadedImages.push({
+                            url: d.url,
+                            name: file.name
+                        });
+                        renderPreview();
+                        layer.msg('上传成功', { icon: 1 });
+                    } else {
+                        layer.msg(d.error || '上传失败');
+                    }
+                })
+                .catch(function() {
+                    layer.close(loading);
+                    layer.msg('上传失败');
+                });
+        }
+        
+        function renderPreview() {
+            var el = document.getElementById('previewList');
+            if (uploadedImages.length === 0) {
+                el.innerHTML = '';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < uploadedImages.length; i++) {
+                var img = uploadedImages[i];
+                html += '<div class="preview-item">' +
+                    '<img src="' + img.url + '">' +
+                    '<span class="del" data-index="' + i + '">×</span>' +
+                    '<span class="ins" data-index="' + i + '">插入</span>' +
+                    '</div>';
+            }
+            el.innerHTML = html;
+            
+            el.querySelectorAll('.del').forEach(function(btn) {
+                btn.onclick = function() {
+                    var idx = parseInt(this.dataset.index);
+                    uploadedImages.splice(idx, 1);
+                    renderPreview();
+                };
+            });
+            
+            el.querySelectorAll('.ins').forEach(function(btn) {
+                btn.onclick = function() {
+                    var idx = parseInt(this.dataset.index);
+                    var img = uploadedImages[idx];
+                    var ta = document.getElementById('articleContent');
+                    var pos = ta.selectionStart;
+                    var text = ta.value;
+                    var md = '\n![' + img.name + '](' + img.url + ')\n';
+                    ta.value = text.substring(0, pos) + md + text.substring(pos);
+                    layer.msg('已插入', { icon: 1 });
+                };
+            });
+        }
+        
+        function loadCategories() {
+            fetch('../api/index.php?action=categories')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    categories = data.categories || [];
+                    var html = '<option value="">选择分类</option>';
+                    for (var i = 0; i < categories.length; i++) {
+                        var c = categories[i];
+                        html += '<option value="' + c.id + '">' + c.name + '</option>';
+                    }
+                    document.getElementById('articleCategory').innerHTML = html;
+                    renderCategories();
+                });
+        }
+        
+        function renderCategories() {
+            var el = document.getElementById('categoryList');
+            var empty = document.getElementById('categoryEmpty');
+            if (categories.length === 0) {
+                el.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            var html = '';
+            for (var i = 0; i < categories.length; i++) {
+                var c = categories[i];
+                html += '<div class="cat-item">' +
+                    '<div><div class="cat-name">' + c.name + '</div><div class="cat-slug">/' + c.slug + '</div></div>' +
+                    '<div class="action-btns">' +
+                    '<button class="action-btn edit" data-id="' + c.id + '" data-name="' + c.name + '" data-slug="' + c.slug + '">编辑</button>' +
+                    '<button class="action-btn delete" data-id="' + c.id + '">删除</button></div></div>';
+            }
+            el.innerHTML = html;
+            
+            el.querySelectorAll('.cat-item .edit').forEach(function(btn) {
+                btn.onclick = function() {
+                    openCategoryModal({
+                        id: this.dataset.id,
+                        name: this.dataset.name,
+                        slug: this.dataset.slug
+                    });
+                };
+            });
+            
+            el.querySelectorAll('.cat-item .delete').forEach(function(btn) {
+                btn.onclick = function() {
+                    var id = this.dataset.id;
+                    confirmCallback = function() {
+                        var formData = new FormData();
+                        formData.append('id', id);
+                        formData.append('do', 'delete');
+                        fetch('../api/index.php?action=admin_categories', { method: 'POST', body: formData })
+                            .then(function(r) { return r.json(); })
+                            .then(function() {
+                                layer.msg('删除成功', { icon: 1 });
+                                loadCategories();
+                            });
+                    };
+                    document.getElementById('confirmText').textContent = '确定要删除这个分类吗？';
+                    document.getElementById('confirmModal').classList.add('show');
+                };
+            });
+        }
+        
+        function loadArticles() {
+            fetch('../api/index.php?action=admin_articles')
+                .then(function(r) { return r.json(); })
+                .then(function(d) { renderArticles(d.articles || []); });
+        }
+        
+        function renderArticles(list) {
+            var el = document.getElementById('articleList');
+            var empty = document.getElementById('articleEmpty');
+            if (list.length === 0) {
+                el.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                var a = list[i];
+                html += '<div class="weui-cell">' +
+                    '<div class="info"><div class="title">' + a.title + (a.password ? ' 🔒' : '') + '</div>' +
+                    '<div class="desc">' + (a.category_name || '未分类') + ' · ' + a.views + '阅读 · ' + a.likes + '赞</div></div>' +
+                    '<div class="action-btns">' +
+                    '<button class="action-btn edit" data-id="' + a.id + '">编辑</button>' +
+                    '<button class="action-btn delete" data-id="' + a.id + '">删除</button></div></div>';
+            }
+            el.innerHTML = html;
+            
+            el.querySelectorAll('.weui-cell .edit').forEach(function(btn) {
+                btn.onclick = function() { editArticle(this.dataset.id); };
+            });
+            
+            el.querySelectorAll('.weui-cell .delete').forEach(function(btn) {
+                btn.onclick = function() { 
+                    var id = this.dataset.id;
+                    confirmCallback = function() {
+                        var formData = new FormData();
+                        formData.append('id', id);
+                        fetch('../api/index.php?action=admin_delete_article', { method: 'POST', body: formData })
+                            .then(function(r) { return r.json(); })
+                            .then(function() {
+                                layer.msg('删除成功', { icon: 1 });
+                                loadArticles();
+                            });
+                    };
+                    document.getElementById('confirmText').textContent = '确定要删除这篇文章吗？';
+                    document.getElementById('confirmModal').classList.add('show');
+                };
+            });
+        }
+        
+        function editArticle(id) {
+            var loading = layer.load(2);
+            fetch('../api/index.php?action=admin_article_detail&id=' + id)
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    layer.close(loading);
+                    if (d.article) openArticleModal(d.article);
+                })
+                .catch(function() { layer.close(loading); });
+        }
+        
+        function saveArticle() {
+            var id = document.getElementById('editArticleId').value;
+            var title = document.getElementById('articleTitle').value.trim();
+            var category_id = document.getElementById('articleCategory').value;
+            var password = document.getElementById('articlePassword').value;
+            var content = document.getElementById('articleContent').value;
+            
+            if (!title) { layer.msg('请输入标题'); return; }
+            
+            var formData = new FormData();
+            if (id) formData.append('id', id);
+            formData.append('title', title);
+            formData.append('category_id', category_id);
+            formData.append('password', password);
+            formData.append('content', content);
+            
+            var loading = layer.load(2);
+            fetch('../api/index.php?action=admin_articles', { method: 'POST', body: formData })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    layer.close(loading);
+                    if (d.success) {
+                        layer.msg('保存成功', { icon: 1 });
+                        document.getElementById('articleModal').classList.remove('show');
+                        loadArticles();
+                    } else {
+                        layer.msg(d.error || '保存失败', { icon: 2 });
+                    }
+                })
+                .catch(function() {
+                    layer.close(loading);
+                    layer.msg('保存失败');
+                });
+        }
+        
+        function saveCategory() {
+            var id = document.getElementById('editCategoryId').value;
+            var name = document.getElementById('catName').value.trim();
+            var slug = document.getElementById('catSlug').value.trim();
+            
+            if (!name || !slug) { layer.msg('请填写完整'); return; }
+            
+            var formData = new FormData();
+            formData.append('name', name);
+            formData.append('slug', slug);
+            formData.append('id', id || 0);
+            if (id) formData.append('do', 'update');
+            
+            var loading = layer.load(2);
+            fetch('../api/index.php?action=admin_categories', { method: 'POST', body: formData })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    layer.close(loading);
+                    if (d.success) {
+                        layer.msg('保存成功', { icon: 1 });
+                        document.getElementById('categoryModal').classList.remove('show');
+                        loadCategories();
+                    } else {
+                        layer.msg(d.error || '保存失败', { icon: 2 });
+                    }
+                })
+                .catch(function() {
+                    layer.close(loading);
+                    layer.msg('保存失败');
+                });
+        }
+    </script>
+</body>
+</html>

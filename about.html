@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>关于</title>
+    <link rel="stylesheet" href="https://unpkg.com/layui@2.9.6/dist/css/layui.css">
+    <link rel="stylesheet" href="static/css/style.css">
+    <style>
+        body { background: #F5F5F5; }
+        
+        .header {
+            background: linear-gradient(135deg, #5FB878 0%, #4CA76B 100%);
+            height: 44px;
+            box-shadow: 0 2px 8px rgba(95, 184, 120, 0.25);
+        }
+        
+        .content {
+            padding: 54px 16px 80px;
+        }
+        
+        .about-card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px 24px;
+            text-align: center;
+            margin-top: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        
+        .avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8FD9A8 0%, #5FB878 100%);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            box-shadow: 0 4px 16px rgba(95, 184, 120, 0.25);
+        }
+        
+        .about-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1A1A1A;
+            margin-bottom: 12px;
+        }
+        
+        .about-desc {
+            color: #666;
+            font-size: 14px;
+            line-height: 2;
+        }
+        
+        .about-links {
+            margin-top: 30px;
+            padding-top: 24px;
+            border-top: 0.5px solid #E5E5E5;
+        }
+        
+        .about-links a {
+            display: inline-block;
+            color: #5FB878;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        
+        .tabbar {
+            background: rgba(255, 255, 255, 0.97);
+            height: 56px;
+            padding-bottom: env(safe-area-inset-bottom);
+            border-top: 0.5px solid #E5E5E5;
+        }
+        
+        .tabbar-item { color: #999; font-size: 10px; }
+        .tabbar-item.active { color: #5FB878; }
+        .tabbar-item .icon { font-size: 22px; margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span style="opacity:0">←</span>
+        <span id="headerTitle">关于</span>
+        <span style="width:40px"></span>
+    </div>
+    
+    <div class="content">
+        <div class="about-card">
+            <div class="avatar">🌿</div>
+            <div class="about-name">博主</div>
+            <div class="about-desc">
+                欢迎来到我的小天地 🌱<br>
+                记录生活，分享感悟<br>
+                用心写好每一篇文章<br>
+                <br>
+                <small style="color:#999">感谢您的阅读与支持</small>
+            </div>
+            <div class="about-links">
+                <a href="admin/login.html">→ 后台管理</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tabbar">
+        <a href="index.html" class="tabbar-item">
+            <span class="icon">🏠</span>
+            <span class="text">首页</span>
+        </a>
+        <a href="category.html" class="tabbar-item">
+            <span class="icon">📂</span>
+            <span class="text">分类</span>
+        </a>
+        <a href="about.html" class="tabbar-item active">
+            <span class="icon">👤</span>
+            <span class="text">关于</span>
+        </a>
+    </div>
+
+    <script src="https://unpkg.com/layui@2.9.6/dist/layui.js"></script>
+    <script>
+    fetch('api/index.php?action=settings')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.settings && data.settings.blog_name) {
+                document.getElementById('headerTitle').textContent = data.settings.blog_name;
+                document.title = data.settings.blog_name + ' - 关于';
+            }
+        });
+    </script>
+</body>
+</html>
